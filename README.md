@@ -1,118 +1,163 @@
+<div align="center">
+
+<img src="static/favicon.svg" alt="N-Puzzle Search Visualizer logo" width="64" height="64" />
+
 # N-Puzzle Search Visualizer
 
-An N-puzzle solver and interactive Flask workbench for comparing breadth-first search, depth-first search, iterative deepening, and A*. Follow solutions on an animated wooden puzzle board, inspect the search tree, and step through expansion order.
+**Interactive N-Puzzle Solver & Search Workbench**
 
-The web interface supports **2×2 through 5×5 boards**, with **3×3 selected by default**. The goal arrangement is ascending order with the blank (`0`) in the **top-left corner**:
+Sliding-tile puzzle solver and Flask web workbench comparing BFS, DFS, Iterative Deepening, and A*.
 
-```text
-0 1 2
-3 4 5
-6 7 8
-```
+<p>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python 3.10+" />
+  <img src="https://img.shields.io/badge/Flask-3.1%2B-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask 3.1+" />
+  <img src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?style=flat-square&logo=javascript&logoColor=black" alt="Vanilla JavaScript" />
+  <img src="https://img.shields.io/badge/Search-BFS%20%7C%20DFS%20%7C%20IDS%20%7C%20A*-4A6B4E?style=flat-square" alt="BFS, DFS, IDS, and A*" />
+</p>
+
+<p>
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#architecture-and-stack">Architecture</a> ·
+  <a href="#algorithms-and-limits">Algorithms</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#api-overview">API</a> ·
+  <a href="#sample-runs">Sample runs</a> ·
+  <a href="#verification">Verification</a> ·
+  <a href="#documentation">Docs</a>
+</p>
+
+</div>
+
+Solve and inspect sliding-tile puzzles from **2×2 through 5×5** (**3×3** by default) with the blank (`0`) in the **top-left corner** of the goal board (`0 1 2 / 3 4 5 / 6 7 8`). Edit starting states, generate solvable shuffles, animate solutions on a procedural wooden board, compare all five search configurations side by side, inspect the search tree and expansion order, and export solved runs as JSON. The web interface serves no remote scripts or font services; the console solver uses only the Python standard library.
 
 ## Screenshots
 
-### Puzzle workbench
+<p align="center">
+  <img src="docs/images/workbench.jpg" alt="N-Puzzle workbench showing the wooden board, solution playback controls, and A* search results" width="820" />
+</p>
 
-![N-Puzzle workbench showing the wooden board, solution playback controls, and A* search results](docs/images/workbench.jpg)
+<p align="center">
+  <img src="docs/images/search-tree.jpg" alt="Search tree for the lab example with the solution branch highlighted" width="405" />
+  <img src="docs/images/expansion-order.jpg" alt="Expansion-order viewer showing a processed board, previous and next controls, and its heuristic value" width="405" />
+</p>
 
-### Search tree
+## Architecture and stack
 
-![Search tree for the lab example with the solution branch highlighted](docs/images/search-tree.jpg)
+The browser workbench communicates with a single Flask server over `GET /` and `POST /api/solve`. Request validation, solvability checks, budget enforcement, and tree/trace serialization live in `npuzzle/web_service.py`, while the four search modules share board utilities, Zobrist hashing, heuristics, and path reconstruction inside `npuzzle/`.
 
-### Expansion order
+| Layer | Technology |
+| :--- | :--- |
+| Solver core | Python 3.10+ standard library (`collections.deque`, `heapq`, 64-bit Zobrist hashing) |
+| Web backend | Flask `>=3.1,<4` (`app.py`, `16 KB` max JSON payload, local development server) |
+| Frontend | HTML5, CSS3, vanilla JavaScript (`static/app.js`, `static/tree.js`), self-hosted DM Sans |
+| Console CLI | `main.py` and `npuzzle/display.py` with zero external dependencies |
 
-![Expansion-order viewer showing a processed board, previous and next controls, and its heuristic value](docs/images/expansion-order.jpg)
+<details>
+<summary>Repository layout</summary>
 
-## Features
+```text
+Lab1/
+├── app.py                   Flask page and /api/solve endpoint
+├── main.py                  Console example runner
+├── algorithms.py            Compatibility re-exports for solveNPuzzle
+├── requirements.txt         Python dependencies (Flask>=3.1,<4)
+├── npuzzle/
+│   ├── solver.py            Algorithm dispatcher (bfs, dfs, ids, a*)
+│   ├── puzzle.py            Board state, legal moves, solvability parity, Zobrist hashing
+│   ├── heuristics.py        Manhattan and Euclidean distance functions
+│   ├── output.py            Result wrapper and path reconstruction
+│   ├── display.py           Console board formatting
+│   ├── web_service.py       Input validation, search execution, JSON serialization
+│   └── search/
+│       ├── bfs.py           Breadth-first search
+│       ├── dfs.py           Depth-first search
+│       ├── ids.py           Iterative deepening search
+│       ├── astar.py         A* search
+│       └── limits.py        SearchBudget (5 s / 1,000,000 nodes) and 300-node tree recorder
+├── templates/
+│   └── index.html           Workbench markup
+├── static/
+│   ├── app.js               Tile movement, playback, comparison table, JSON export
+│   ├── tree.js              Search-tree rendering, zoom, and fit controls
+│   ├── style.css            Responsive layout and procedural wood-board styling
+│   ├── favicon.svg          App icon
+│   └── fonts/               Self-hosted DM Sans font and SIL Open Font License
+└── docs/
+    ├── report.md            Technical report and analysis
+    ├── report-results.json  Saved sample-run measurements
+    └── images/              Workbench, search-tree, and expansion-order screenshots
+```
 
-- Four search algorithms, with Manhattan and Euclidean heuristics for A*.
-- Editable starting boards and solvable shuffles generated through legal moves.
-- Animated solution playback with Next, Back, Play, a move slider, and arrow-key navigation.
-- Manual tile movement, including from a displayed solution step. A manual move starts a new arrangement and clears the previous result.
-- Side-by-side results for BFS, DFS, iterative deepening, and both A* heuristics.
-- A search-tree preview with solution highlighting, node details, zoom, and fit controls.
-- Every recorded expansion from a completed search, browsable one board at a time.
-- JSON export of solved runs, including paths, board states, metrics, and available comparison results.
+</details>
 
-## Getting started
+## Algorithms and limits
 
-You need Python 3.10 or newer. The web interface uses Flask; the console solver uses only the Python standard library.
+| Algorithm | Search strategy | Options | Optimal path |
+| :--- | :--- | :--- | :---: |
+| BFS | FIFO queue (`deque`); searches level by level | — | Yes |
+| DFS | LIFO stack; mutable board with undo entries | `depth_limit` | No |
+| Iterative deepening (`ids`) | Repeats depth-limited DFS at limits `0, 1, 2, ...` | `max_depth` | Yes (with depth-tracked revisits) |
+| A* (`a*`) | Min-heap (`heapq`) ordered by `f = g + h` | Manhattan or Euclidean | Yes |
 
-From the repository root, create and activate a virtual environment:
+Every slide moves the blank (`0`) up, down, left, or right at unit cost (`1`). Both heuristics ignore the blank tile and are admissible and consistent.
+
+### Metrics reported
+
+- **Path cost:** number of moves in the returned solution.
+- **Nodes expanded:** processed entries after stale-entry checks, including the goal and depth-cutoff entries. Iterative deepening sums all passes.
+- **Search depth:** maximum processed depth, which can exceed the returned solution length.
+- **Running time:** search elapsed time via `time.perf_counter()`, excluding HTTP overhead and JSON formatting.
+
+### Implementation notes and budgets
+
+- **Web search budget:** `SearchBudget` in `npuzzle/search/limits.py` stops runs at **5 seconds** or **1,000,000 processed nodes**. Budget stops (`limited`), depth cutoffs (`not_found`), and unsolvable boards (`unsolvable`) are returned as distinct statuses.
+- **Expansion trace:** completed runs return the full recorded processing order with no display or export cap. Unsolved or budget-limited runs omit the full trace.
+- **Search-tree preview:** capped at **300 accepted entries** with discovery parents; rejected duplicate routes are omitted and truncation is flagged. For IDS, the tree shows the final attempted pass while metrics and expansion traces cover all passes.
+- **DFS depth tracking:** when a depth cutoff is set (including inside IDS), DFS records explored depths and allows revisiting a state if reached via a shallower route (`seen_at > depth + 1`).
+- **State identity:** 64-bit Zobrist hashing updated incrementally on tile swaps, assuming no hash collisions.
+
+## Quick start
+
+Requires **Python 3.10+**.
+
+### 1. Create a virtual environment and install dependencies
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-On Windows PowerShell, use:
+On Windows PowerShell:
 
 ```powershell
 py -m venv .venv
 .venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
 ```
 
-Install dependencies and start the app:
+### 2. Run the web workbench
 
 ```bash
-python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Stop the server with `Ctrl+C`. Restart it after changing Python code or templates; automatic reloading is disabled.
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000). Stop the server with `Ctrl+C`. Automatic reloading is disabled, so restart after editing Python files or templates.
 
-The included Flask server is intended for local development.
+Workbench features include editable boards (`0` to `N² − 1`), solvable shuffles, **Lab example** preset, animated playback (`Next`, `Back`, `Play`, slider, arrow keys), manual legal tile moves, side-by-side **Compare algorithms**, zoomable **Search tree**, step-by-step **Expansion order**, and JSON export.
 
-## Using the workbench
+### 3. Console and Python usage
 
-1. Choose a board size and enter each number from `0` to `N² − 1` exactly once, separated by spaces or commas. Alternatively, select **Shuffle** or **Lab example**.
-2. Select an algorithm. Choose a heuristic for A*.
-3. Select **Solve puzzle**. Use the playback controls to follow the returned solution. Directions describe the blank's movement.
-4. Use **Compare algorithms** to run all five configurations on the same starting board. **View path** opens a comparison result on the main board.
-5. Inspect the **Search tree**, open **Expansion order**, or export the solved run as JSON.
-
-Solution playback follows legal moves along the returned path. Expansion order follows the search's processing order, so consecutive expansion boards may belong to different branches.
-
-## Algorithms and metrics
-
-| Algorithm | Search strategy | Options |
-| --- | --- | --- |
-| BFS | FIFO queue; searches level by level | — |
-| DFS | LIFO stack; follows a branch before backtracking | — |
-| Iterative deepening | Repeats depth-limited DFS with increasing limits | — |
-| A* | Min-heap ordered by `f = g + h` | Manhattan or Euclidean distance |
-
-Each slide costs one. Both heuristics exclude the blank. DFS returns the first solution it encounters, which can be longer than the shortest path.
-
-The results report:
-
-- **Path cost:** number of moves in the returned solution.
-- **Nodes expanded:** processed, non-stale entries, including the goal. Iterative deepening counts all passes.
-- **Search depth:** maximum processed depth, which can exceed the returned solution's length.
-- **Running time:** search time, excluding HTTP overhead and JSON formatting.
-
-### Limits and implementation notes
-
-- Web searches stop after **5 seconds** or **1,000,000 processed nodes**. These settings live in `npuzzle/search/limits.py`. A stopped search is reported separately from an unsolvable arrangement.
-- Completed searches return their full recorded expansion trace; there is no 1,500-board display or export cap. Expansion traces are currently returned only for solved runs.
-- The search tree is a separate preview capped at **300 entries**. It includes generated entries and their discovery parents, omits rejected duplicate routes, and identifies truncation. A solution outside the preview may not be highlighted.
-- For iterative deepening, the tree shows the final attempted pass; expansion traces and metrics include all passes.
-- DFS tracks the depth of explored states: when a depth cutoff is used (including in iterative deepening), it allows revisiting previously explored states if a shallower route is found later, preventing solutions within the chosen limit from being missed.
-- State identity uses Zobrist hashes and assumes no hash collisions. Large boards may exhaust the search budget even when solvable.
-
-## Console and Python usage
-
-Run the included console example:
+Run the standalone console example (standard library only):
 
 ```bash
 python3 main.py
 ```
 
-Use the solver from Python:
+Call the solver directly from Python (`"bfs"`, `"dfs"`, `"ids"`, or `"a*"`):
 
 ```python
-from npuzzle import solveNPuzzle
+from npuzzle import solveNPuzzle, dfs, ids
 
 start = (1, 2, 5, 3, 4, 0, 6, 7, 8)
 result = solveNPuzzle(start, "a*")
@@ -121,63 +166,71 @@ if result is not None:
     print("Moves:", result.getPath())
     print("Cost:", result.getCost())
     print("Time (seconds):", result.getTime())
+
+# Optional depth limits (no time/node budget unless SearchBudget is passed)
+dfs_result = dfs(start, depth_limit=20)
+ids_result = ids(start, max_depth=20)
 ```
 
-The dispatcher accepts `"bfs"`, `"dfs"`, `"ids"`, and `"a*"`. To set a depth limit directly:
+The compatibility import `from algorithms import solveNPuzzle` is also supported.
 
-```python
-from npuzzle import dfs, ids
+## API overview
 
-result = dfs(start, depth_limit=20)
-result = ids(start, max_depth=20)
-```
+| Method & path | Description |
+| :--- | :--- |
+| `GET /` | Serves the HTML workbench (`templates/index.html`) |
+| `POST /api/solve` | Validates the board, checks solvability, runs the selected algorithm, and returns JSON |
 
-Direct iterative deepening (`ids`) iterates over depths 0, 1, 2, ... until a solution is found (or up to `max_depth` if specified). Direct DFS explores branches deeply without a per-pass cutoff unless `depth_limit` is specified. Direct calls have no time/node budget unless a `SearchBudget` is supplied. The compatibility import `from algorithms import solveNPuzzle` is also supported.
+`POST /api/solve` request body (max `16 KB`):
 
-## Project structure
+| Field | Type | Default | Notes |
+| :--- | :--- | :--- | :--- |
+| `state` | `int[]` | Required | Row-major square board (`2×2` to `5×5`) containing `0`..`N²−1` once |
+| `algorithm` | `string` | `"astar"` | One of `"bfs"`, `"dfs"`, `"ids"`, `"astar"` |
+| `heuristic` | `string` | `"manhattan"` | `"manhattan"` or `"euclidean"` |
+| `depth_limit` | `int \| null` | `null` | Non-negative depth limit for `dfs` or `max_depth` for `ids` |
 
-```text
-app.py                  Flask page and /api/solve endpoint
-main.py                 Console example
-algorithms.py           Compatibility imports
-npuzzle/
-├── solver.py           Algorithm dispatcher
-├── puzzle.py           Board configuration, legal moves, parity, and hashing
-├── heuristics.py       Manhattan and Euclidean distance
-├── output.py           Results and path reconstruction
-├── display.py          Console board formatting
-├── web_service.py      Request validation and result serialization
-└── search/
-    ├── bfs.py          Breadth-first search
-    ├── dfs.py          Depth-first search
-    ├── ids.py          Iterative deepening
-    ├── astar.py        A* search
-    └── limits.py       Search budgets and tree recording
-templates/index.html    Workbench markup
-static/
-├── app.js              Tile movement, playback, comparison, and export
-├── tree.js             Search-tree rendering and navigation
-├── style.css           Responsive layout and puzzle styling
-└── fonts/              Self-hosted DM Sans and its license
-tests/test_workbench.py Solver and API regression tests
-requirements.txt        Python dependencies
-```
+Invalid input returns HTTP `400` with `{ "error": "..." }`. Valid requests return HTTP `200` with `status` set to `"solved"`, `"unsolvable"`, `"limited"`, or `"not_found"`, along with metrics (`nodes_expanded`, `search_depth`, `running_time`), `tree`, and (when solved) `path`, `states`, `cost`, `expansions`, and `path_heuristics`.
 
-## Checks
+## Sample runs
 
-With the virtual environment activated:
+Single-run measurements recorded in [docs/report.md](docs/report.md) (5 s / 1,000,000-node budget; DFS and IDS capped at depth 32; goal is `0 1 2 / 3 4 5 / 6 7 8`).
+
+### Sample A — Lab example (`1 2 5 / 3 4 0 / 6 7 8`)
+
+| Algorithm | Status | Path cost | Nodes expanded | Search depth | Time (ms) |
+| :--- | :---: | ---: | ---: | ---: | ---: |
+| BFS | solved | 3 | 11 | 3 | 0.0894 |
+| DFS (limit 32) | solved | 31 | 11,765 | 32 | 30.0911 |
+| Iterative deepening | solved | 3 | 32 | 3 | 0.1106 |
+| A* — Manhattan | solved | 3 | 4 | 3 | 0.0451 |
+| A* — Euclidean | solved | 3 | 4 | 3 | 0.0469 |
+
+### Sample B — Four-move arrangement (`1 4 2 / 3 7 5 / 6 8 0`)
+
+| Algorithm | Status | Path cost | Nodes expanded | Search depth | Time (ms) |
+| :--- | :---: | ---: | ---: | ---: | ---: |
+| BFS | solved | 4 | 24 | 4 | 0.0773 |
+| DFS (limit 32) | solved | 16 | 34,299 | 32 | 84.2373 |
+| Iterative deepening | solved | 4 | 42 | 4 | 0.1338 |
+| A* — Manhattan | solved | 4 | 5 | 4 | 0.0544 |
+| A* — Euclidean | solved | 4 | 5 | 4 | 0.0401 |
+
+## Verification
 
 ```bash
-python -m unittest discover -s tests -v
-```
+# Run the console solver example
+python3 main.py
 
-If Node.js is installed, check JavaScript syntax:
-
-```bash
+# Check JavaScript syntax (requires Node.js)
 node --check static/app.js
 node --check static/tree.js
 ```
 
-## Assets
+## Documentation
 
-The frontend uses no remote scripts or font services. Wood grain is generated in the browser. DM Sans is bundled under the [SIL Open Font License](static/fonts/OFL.txt).
+| Document | Contents |
+| :--- | :--- |
+| [Technical report](docs/report.md) | Algorithm walkthroughs, data structures, hashing, heuristics, and full sample-run analysis |
+| [Sample-run data](docs/report-results.json) | Raw JSON output for the recorded sample runs |
+| [Font license](static/fonts/OFL.txt) | SIL Open Font License for bundled DM Sans |
